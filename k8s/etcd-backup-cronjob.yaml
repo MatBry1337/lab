@@ -22,8 +22,8 @@ spec:
               effect: NoSchedule
           containers:
             - name: etcd-backup
-              image: etcd-backup:latest
-              imagePullPolicy: Never
+              image: localhost:5000/etcd-backup:latest
+              imagePullPolicy: Always     # pull from in-cluster registry (minikube registry addon)
               command: ["/scripts/etcd-backup.sh"]
               envFrom:
                 - secretRef:
