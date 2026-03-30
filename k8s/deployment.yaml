@@ -17,8 +17,8 @@ spec:
     spec:
       containers:
         - name: lab-app
-          image: localhost:5000/lab-app:latest
-          imagePullPolicy: Always     # pull from in-cluster registry (minikube registry addon)
+          image: lab-app:latest
+          imagePullPolicy: Never      # image built directly into minikube's daemon via docker-env
           ports:
             - containerPort: 3000
           env:

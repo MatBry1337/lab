@@ -3,41 +3,26 @@
 set -euo pipefail
 
 NAMESPACE=lab
-REGISTRY="localhost:5000"
 
-echo "==> Starting minikube (2 nodes, 2 CPUs, 4 GB RAM)..."
-minikube start --driver=docker --nodes=2 --cpus=2 --memory=4096
+echo "==> Starting minikube (1 node, 2 CPUs, 4 GB RAM)..."
+minikube start --driver=docker --cpus=2 --memory=4096
 
-# Enable the in-cluster registry addon.
-# This deploys a registry pod in kube-system and configures every node
-# to allow insecure pulls from localhost:5000.
-# We use this instead of 'minikube docker-env' because docker-env only
-# works with single-node clusters.
-echo "==> Enabling in-cluster registry..."
-minikube addons enable registry
+# Single-node minikube: point the host Docker CLI at minikube's internal daemon.
+# This means 'docker build' writes directly into the node — no registry needed.
+# imagePullPolicy: Never in manifests tells Kubernetes to skip any registry lookup.
+# NOTE: this only works for single-node. Multi-node requires a proper registry
+# (we'll do that in Phase 5 with EKS + ECR).
+echo "==> Pointing Docker CLI at minikube's daemon..."
+eval "$(minikube docker-env)"
 
-echo "==> Waiting for registry pod to be ready..."
-kubectl rollout status deployment/registry -n kube-system --timeout=120s
+echo "==> Enabling metrics-server (required for HPA)..."
+minikube addons enable metrics-server
 
-# Forward the in-cluster registry to localhost:5000 so we can push from the host.
-# The pod sees the same :5000 address because minikube configures that mapping
-# on all nodes automatically when the registry addon is enabled.
-echo "==> Forwarding registry to localhost:5000..."
-kubectl port-forward --namespace kube-system service/registry 5000:80 &
-REGISTRY_PID=$!
-# Give the forward a moment to establish before we push
-sleep 3
+echo "==> Building app image..."
+docker build -t lab-app:latest ./app
 
-# Ensure we kill the port-forward when the script exits (success or error)
-trap 'kill ${REGISTRY_PID} 2>/dev/null || true' EXIT
-
-echo "==> Building and pushing app image..."
-docker build -t "${REGISTRY}/lab-app:latest" ./app
-docker push "${REGISTRY}/lab-app:latest"
-
-echo "==> Building and pushing etcd-backup image..."
-docker build -t "${REGISTRY}/etcd-backup:latest" ./backup
-docker push "${REGISTRY}/etcd-backup:latest"
+echo "==> Building etcd-backup image..."
+docker build -t etcd-backup:latest ./backup
 
 echo "==> Applying Kubernetes manifests..."
 kubectl apply -f k8s/namespace.yaml
