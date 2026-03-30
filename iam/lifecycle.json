@@ -1,0 +1,17 @@
+{
+  "Rules": [
+    {
+      "ID": "expire-etcd-backups-after-30-days",
+      "Status": "Enabled",
+      "Filter": {
+        "Prefix": "etcd-backups/"
+      },
+      "Expiration": {
+        "Days": 30
+      },
+      "NoncurrentVersionExpiration": {
+        "NoncurrentDays": 1
+      }
+    }
+  ]
+}

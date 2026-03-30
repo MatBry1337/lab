@@ -1,0 +1,41 @@
+# Helm values overrides for kube-prometheus-stack
+# Install: helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheus-stack \
+#            --namespace monitoring --create-namespace -f monitoring/kube-prometheus-values.yaml
+
+prometheus:
+  prometheusSpec:
+    # Pick up PrometheusRule and ServiceMonitor resources from any namespace
+    ruleNamespaceSelector: {}
+    ruleSelector: {}
+    serviceMonitorNamespaceSelector: {}
+    serviceMonitorSelector: {}
+
+    retention: 7d
+    resources:
+      requests:
+        cpu: 200m
+        memory: 512Mi
+      limits:
+        cpu: 500m
+        memory: 1Gi
+
+grafana:
+  enabled: true
+  adminPassword: "admin"   # change this in production
+  service:
+    type: NodePort          # easy access on minikube
+
+alertmanager:
+  enabled: true
+  alertmanagerSpec:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+
+# Reduce resource usage for local minikube lab
+kubeStateMetrics:
+  enabled: true
+
+nodeExporter:
+  enabled: true

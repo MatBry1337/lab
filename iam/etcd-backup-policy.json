@@ -1,0 +1,39 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowPutBackups",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::REPLACE_WITH_BUCKET_NAME/etcd-backups/*"
+    },
+    {
+      "Sid": "AllowListBackups",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::REPLACE_WITH_BUCKET_NAME",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": "etcd-backups/*"
+        }
+      }
+    },
+    {
+      "Sid": "AllowDeleteOldBackups",
+      "Effect": "Allow",
+      "Action": "s3:DeleteObject",
+      "Resource": "arn:aws:s3:::REPLACE_WITH_BUCKET_NAME/etcd-backups/*"
+    },
+    {
+      "Sid": "AllowCloudWatchHeartbeat",
+      "Effect": "Allow",
+      "Action": "cloudwatch:PutMetricData",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "cloudwatch:namespace": "REPLACE_WITH_CLOUDWATCH_NAMESPACE"
+        }
+      }
+    }
+  ]
+}

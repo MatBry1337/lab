@@ -1,0 +1,33 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: lab-app-alerts
+  namespace: lab
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: lab-app
+      rules:
+        - alert: PodCrashLooping
+          expr: |
+            rate(kube_pod_container_status_restarts_total{namespace="lab"}[5m]) * 60 > 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Pod {{ $labels.pod }} is crash-looping"
+            description: "Container {{ $labels.container }} has restarted more than once in the last 5 minutes."
+
+        - alert: HighCPU
+          expr: |
+            sum(rate(container_cpu_usage_seconds_total{namespace="lab", container="lab-app"}[2m]))
+            /
+            sum(kube_pod_container_resource_requests{namespace="lab", container="lab-app", resource="cpu"})
+            > 0.8
+          for: 3m
+          labels:
+            severity: warning
+          annotations:
+            summary: "lab-app CPU usage is high"
+            description: "CPU usage has been above 80% of the requested amount for 3 minutes."

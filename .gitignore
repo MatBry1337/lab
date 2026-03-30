@@ -1,0 +1,14 @@
+node_modules/
+*.log
+
+# Secrets — never commit real values
+k8s/secrets/*.yaml
+!k8s/secrets/*.example.yaml
+
+# Local kubeconfig overrides
+kubeconfig
+*.kubeconfig
+
+# OS
+.DS_Store
+Thumbs.db

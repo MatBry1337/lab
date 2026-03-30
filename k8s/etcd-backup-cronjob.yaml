@@ -1,0 +1,43 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: etcd-backup
+  namespace: lab
+spec:
+  schedule: "*/30 * * * *"     # every 30 minutes
+  concurrencyPolicy: Forbid    # skip if previous job still running
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          # Run on control-plane so etcd certs are accessible at host path
+          nodeSelector:
+            node-role.kubernetes.io/control-plane: ""
+          tolerations:
+            - key: node-role.kubernetes.io/control-plane
+              operator: Exists
+              effect: NoSchedule
+          containers:
+            - name: etcd-backup
+              image: etcd-backup:latest
+              imagePullPolicy: Never
+              command: ["/scripts/etcd-backup.sh"]
+              envFrom:
+                - secretRef:
+                    name: etcd-backup-secret
+              volumeMounts:
+                - name: etcd-certs
+                  mountPath: /etc/kubernetes/pki/etcd
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: etcd-certs
+              hostPath:
+                path: /etc/kubernetes/pki/etcd
+                type: Directory
+            - name: tmp
+              emptyDir: {}
